@@ -191,7 +191,7 @@ addEventListener('keydown', e => {
     e.preventDefault();
     if (screen === 'scr-pause') resume();
     else if (S && S.type !== 'demo' && !screen) pause();
-    else if (screen && screen !== 'scr-main' && screen !== 'scr-results') back();
+    else if (screen && screen !== 'scr-main' && screen !== 'scr-results') { if (screen === 'scr-room') closeRoom(); back(); }
     return;
   }
   if (GAME_KEYS.has(e.code) && S && S.type !== 'demo' && !screen) e.preventDefault();
@@ -943,8 +943,11 @@ function createRoom() {
   });
 }
 
+/** Name shown to the other player online: the default "You" would label both teams "You". */
+const onlineName = fallback => { const n = (settings.name || '').trim(); return !n || n === 'You' ? fallback : n; };
+
 function startHostMatch() {
-  const me = you(), c2 = otherColor(me.color), names = pickCpu(2);
+  const me = { ...you(), name: onlineName('Host') }, c2 = otherColor(me.color), names = pickCpu(2);
   const t0 = [me], t1 = [{ name: 'Guest', color: c2, ctrl: 'remote' }];
   if (setup.doubles) { t0.push({ name: names[0], color: me.color, level: setup.level }); t1.push({ name: names[1], color: c2, level: setup.level }); }
   assignChars([...t0, ...t1]);
@@ -995,7 +998,7 @@ function join(code) {
   closeRoom();
   joinStatus('Connecting…');
   room = joinRoom(code, {
-    onOpen: () => { joinStatus('Connected! Waiting for the host…'); room.send({ t: 'hello', name: settings.name || 'Guest', char: settings.char }); },
+    onOpen: () => { joinStatus('Connected! Waiting for the host…'); room.send({ t: 'hello', name: onlineName('Guest'), char: settings.char }); },
     onData: guestData,
     onClose: () => disconnected('The host left the match.'),
     onError: msg => { joinStatus(msg, true); closeRoom(); },
